@@ -1,19 +1,31 @@
 // Nexa service worker: makes Nexa installable and keeps the app working offline.
 // Updates: a new version downloads in the background and WAITS — people keep using the version they have
 // until they tap "Update" in Nexa. Then everything (app, look, logo) switches at once.
-const VERSION = '21.27';
+const VERSION = '21.35';
 // QUIET = a small fix: it installs by itself in the background — no update screen, no walk-through.
-const QUIET = true;
-const DISPLAY = '1.10.2'; // the version people see (small update: last number, e.g. 1.7.6 · big update: 1.8.0)
-const NOTES = ["Play your friends: Football match online, Penalty duel and Cricket, right in your chat (+ › Fun).", "Football Match and Cricket in Explore › Play now.", "Message notifications fixed."];
+const QUIET = false;
+const DISPLAY = '2.3.0'; // the version people see (small update: last number, e.g. 1.7.6 · big update: 1.8.0)
+const NOTES = ["More realistic games: a real sports car and sunset in Nexa Racer, deep-space Star Blaster, neon Breaker and Snake.", "Floodlit stadium, goal net and keeper, basketball arena, sunny cricket ground and real grass.", "The all-new Nexa 2 look, communities, Challenge a friend and one-tap invites."];
 // The test site (www…/test/) has its own copy and its own saved files, so testing never touches the real app.
 const TEST = /\/test\/$/.test(new URL(self.registration.scope).pathname);
 const PREFIX = TEST ? 'nexa-test-v' : 'nexa-shell-v';
-const CACHE = PREFIX + '95';
+const CACHE = PREFIX + '103';
 const SHELL = ['./', 'styles.css', 'app.js', 'store.js', 'config.js', 'favicon-v4.png', 'icon-192-v4.png', 'icon-512-v4.png', 'icon-maskable-v4.png', 'apple-touch-icon-v4.png', 'sky.jpg', 'qr.js', 'badge-96.png', 'games.js', 'sports.js'];
+// Nexa moved: on any old address this worker clears the saved copy and sends every page to the new home.
+const HOME = 'nexa-ccs.pages.dev';
+const MOVED = (h => !(h === HOME || /\.nexa-ccs\.pages\.dev$/.test(h) || /^(www\.)?nexachat-connect\.com$/.test(h) || h === 'localhost' || h === '127.0.0.1'))(self.location.hostname);
+if (MOVED) {
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', e => e.waitUntil((async () => {
+    try { await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch {}
+    try { await self.clients.claim(); for (const c of await self.clients.matchAll({ type: 'window' })) { const u = new URL(c.url); try { await c.navigate('https://' + HOME + u.pathname + u.search + u.hash); } catch {} } } catch {}
+    try { await self.registration.unregister(); } catch {}
+  })()));
+  self.addEventListener('fetch', e => { if (e.request.mode === 'navigate') { const u = new URL(e.request.url); e.stopImmediatePropagation(); e.respondWith(Response.redirect('https://' + HOME + u.pathname + u.search + u.hash, 302)); } });
+}
 const FONTS = ['nexa-sans.woff2', 'nexa-serif.woff2', 'nexa-serif-italic.woff2', 'nexa-round.woff2'];
 const LIVE = /^\/(test\/)?(\.netlify|api|owner|support|hiring|crew|videoeditor|webdev|designer|studio|devhub|team|__seen)(\/|$)|^\/(test\/)?(manifest\.webmanifest|careers\.html|glass4\.js|terms\.html|privacy\.html)$/; // always straight from the server
-self.addEventListener('install', e => e.waitUntil((async () => {
+self.addEventListener('install', e => !MOVED && e.waitUntil((async () => {
   const c = await caches.open(CACHE);
   await c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
   await Promise.all(FONTS.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
@@ -21,8 +33,9 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const olds = (await caches.keys()).filter(k => k.startsWith(PREFIX) && /v\d+$/.test(k) && k !== CACHE);
   if (!olds.length || olds.every(k => +k.split('-v')[1] < 29)) self.skipWaiting();
 })()));
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'nexa-seen' && (TEST ? k.startsWith('nexa-test') : !k.startsWith('nexa-test'))).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { if (MOVED) return; e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'nexa-seen' && (TEST ? k.startsWith('nexa-test') : !k.startsWith('nexa-test'))).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
+  if (MOVED) return;
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || LIVE.test(u.pathname)) return;
   if (!TEST && u.pathname.startsWith('/test/')) return; // the test site looks after itself // Firebase, fonts, server, staff apps: network
