@@ -1,10 +1,10 @@
 {
- "version": "21.40",
+ "version": "21.41",
  "notes": [
-  "Living liquid glass on the website: glossy droplets flow, merge and follow your finger.",
+  "Living liquid glass on the website, and a reborn Rooftop Run at night.",
   "Penalty World Cup, real 3D Penalty Duel, football on any Wi-Fi and blue ticks.",
-  "Better-looking Stack Tower and Sky Glide."
+  "Design your own background, Cricket Blitz and better-looking games everywhere."
  ],
  "quiet": false,
- "display": "2.8.0"
+ "display": "2.9.0"
 }
