@@ -1,10 +1,10 @@
 {
- "version": "21.37",
+ "version": "21.40",
  "notes": [
-  "Design your own background: presets like Sunset, Ocean and Aurora, or pick every colour yourself.",
-  "Penalty Kick with real 3D physics: swipe power, curve, wind, posts, net and a smart keeper. Faster football with curling shots.",
-  "Liquid Glass everywhere, plus communities, Challenge a friend and one-tap invites."
+  "Living liquid glass on the website: glossy droplets flow, merge and follow your finger.",
+  "Penalty World Cup, real 3D Penalty Duel, football on any Wi-Fi and blue ticks.",
+  "Better-looking Stack Tower and Sky Glide."
  ],
  "quiet": false,
- "display": "2.5.0"
+ "display": "2.8.0"
 }
