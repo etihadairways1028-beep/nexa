@@ -121,3 +121,79 @@
     d.readyState === 'loading' ? d.addEventListener('DOMContentLoaded', () => init(o)) : init(o);
   }
 })();
+
+/* ===== Nexa 2.10 look — the same deep liquid-glass style on every Nexa page =====
+   - your own Nexa colours (from the app's background designer), or Nexa Night
+   - a living background with slow light pools
+   - a glass droplet that follows your mouse and stretches as it moves
+   - liquid splashes when you tap, jelly buttons, glass cards that lift */
+(() => {
+  if (window.NexaLook210) return; window.NexaLook210 = 1;
+  const d = document, R = d.documentElement;
+  const mm = q => { try { return matchMedia(q).matches; } catch { return false; } };
+  const reduce = mm('(prefers-reduced-motion: reduce)'), fine = mm('(hover: hover) and (pointer: fine)');
+  const DEF = ['#3d5afe', '#7c4dff', '#00b8d9', '#ff4d8d'], hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : '';
+  const paint = () => { let b = null; try { b = JSON.parse(localStorage.getItem('nexa.nxBg') || 'null'); } catch {}
+    const c = b && Array.isArray(b.c) && b.c.length === 4 ? b.c : DEF; c.forEach((v, k) => R.style.setProperty('--nxb' + (k + 1), hex(v) || DEF[k]));
+    R.style.setProperty('--nxbase', hex(b && b.base) || '#04060f'); };
+  paint(); addEventListener('storage', e => { if (e.key === 'nexa.nxBg') paint(); });
+  R.classList.add('n210');
+  const CSS = `
+.n210 body{background:var(--nxbase,#04060f)!important}
+.n210 :is(.aurora,.sx-bg,.k-bg){display:none!important}
+.n210-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--nxbase,#04060f)}
+.n210-bg i{position:absolute;border-radius:50%;will-change:transform;animation:n210d 28s ease-in-out infinite alternate}
+.n210-bg i:nth-child(1){width:75vmax;height:75vmax;left:-25vmax;top:-30vmax;background:radial-gradient(circle,color-mix(in srgb,var(--nxb1) 55%,transparent),transparent 62%)}
+.n210-bg i:nth-child(2){width:62vmax;height:62vmax;right:-22vmax;top:-6vmax;background:radial-gradient(circle,color-mix(in srgb,var(--nxb2) 48%,transparent),transparent 62%);animation-duration:34s;animation-delay:-9s}
+.n210-bg i:nth-child(3){width:70vmax;height:70vmax;left:20vmax;bottom:-40vmax;background:radial-gradient(circle,color-mix(in srgb,var(--nxb3) 40%,transparent),transparent 62%);animation-duration:40s;animation-delay:-16s}
+.n210-bg i:nth-child(4){width:34vmax;height:34vmax;left:-8vmax;bottom:-10vmax;background:radial-gradient(circle,color-mix(in srgb,var(--nxb4) 30%,transparent),transparent 62%);animation-duration:30s;animation-delay:-4s}
+.n210-bg b{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,transparent 40%,rgba(0,0,0,.45));}
+@keyframes n210d{to{transform:translate3d(6vmax,4vmax,0) scale(1.12)}}
+/* the glass droplet that follows your mouse */
+.n210-drop{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;z-index:2147483000;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(255,255,255,.08) 38%,rgba(255,255,255,0) 60%),radial-gradient(circle at 70% 78%,color-mix(in srgb,var(--nxb3) 45%,transparent),transparent 60%);
+  border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 -6px 12px rgba(255,255,255,.12),inset 0 4px 10px rgba(255,255,255,.25),0 10px 26px -10px rgba(0,0,0,.6);
+  -webkit-backdrop-filter:blur(2px) saturate(190%) brightness(1.15);backdrop-filter:blur(2px) saturate(190%) brightness(1.15);opacity:0;transition:opacity .3s,width .35s cubic-bezier(.3,1.5,.5,1),height .35s cubic-bezier(.3,1.5,.5,1),margin .35s cubic-bezier(.3,1.5,.5,1)}
+.n210-drop.on{opacity:1}.n210-drop.big{width:70px;height:70px;margin:-35px 0 0 -35px;opacity:.55}
+.n210-splash{position:fixed;pointer-events:none;z-index:2147483001;border-radius:50%}
+/* buttons: grow, glow and wobble like jelly */
+.n210 :is(.btn,.k-btn,.sx-btn,.chip,.pill,.k-pill,button.b,a.b):not(:disabled){transition:transform .5s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,filter .3s!important}
+@media (hover:hover){.n210 :is(.btn,.k-btn,.sx-btn,.chip,.pill,.k-pill,button.b,a.b):not(:disabled):hover{transform:scale(1.12)!important;filter:brightness(1.1);box-shadow:0 14px 30px -12px color-mix(in srgb,var(--nxb1) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.5)!important;position:relative;z-index:3}
+  .n210 .n210-big:not(:disabled):hover{transform:scale(1.3)!important}}
+/* glass gets a little more depth */
+.n210 :is(.glass,.card,.k-card,.panel){border-color:rgba(255,255,255,.16)}
+@media (prefers-reduced-motion:reduce){.n210-bg i{animation:none}.n210-drop{display:none}}
+`;
+  const go = () => {
+    d.head.insertAdjacentHTML('beforeend', '<style id="n210css">' + CSS + '</style>');
+    const bg = d.createElement('div'); bg.className = 'n210-bg'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = '<i></i><i></i><i></i><i></i><b></b>'; d.body.prepend(bg);
+    const marketing = !!d.querySelector('.aurora,.hero,header nav');
+    const tagBig = () => { if (!marketing) return; d.querySelectorAll('.btn,.k-btn,a.b').forEach(b => { if (b.offsetHeight >= 42 && !b.closest('form')) b.classList.add('n210-big'); }); };
+    tagBig(); setTimeout(tagBig, 1500);
+    // the droplet
+    if (fine && !reduce) {
+      const dr = d.createElement('div'); dr.className = 'n210-drop'; d.body.append(dr);
+      let x = -100, y = -100, cx = -100, cy = -100, vx = 0, vy = 0, raf = 0, idle = 0;
+      const tick = () => { raf = 0; const ax = (x - cx) * 260, ay = (y - cy) * 260; vx = (vx + ax * .016) * .72; vy = (vy + ay * .016) * .72; cx += vx * .016; cy += vy * .016;
+        const sp = Math.min(1, Math.hypot(vx, vy) / 2600), an = Math.atan2(vy, vx);
+        dr.style.transform = `translate(${cx}px,${cy}px) rotate(${an}rad) scale(${1 + sp * .45},${1 - sp * .3})`;
+        if (Math.abs(x - cx) + Math.abs(y - cy) > .3 || sp > .01) raf = requestAnimationFrame(tick); };
+      addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; x = e.clientX; y = e.clientY; if (cx < -50) { cx = x; cy = y; } dr.classList.add('on');
+        const t = e.target.closest && e.target.closest('a,button,.btn,input,textarea,select,[role=button]'); dr.classList.toggle('big', !!t);
+        clearTimeout(idle); idle = setTimeout(() => dr.classList.remove('on'), 2500); if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+      d.addEventListener('pointerleave', () => dr.classList.remove('on'));
+    }
+    // liquid splash + jelly press
+    addEventListener('pointerdown', e => {
+      if (reduce) return; const X = e.clientX, Y = e.clientY;
+      const ring = d.createElement('i'); ring.className = 'n210-splash'; ring.style.cssText = `left:${X - 30}px;top:${Y - 30}px;width:60px;height:60px;border:2px solid rgba(255,255,255,.7);box-shadow:0 0 18px color-mix(in srgb,var(--nxb3) 70%,transparent)`; d.body.append(ring);
+      try { ring.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => ring.remove(); } catch { ring.remove(); }
+      for (let i = 0; i < 6; i++) { const a = Math.random() * 6.283, s = 26 + Math.random() * 34, z = 5 + Math.random() * 6, p = d.createElement('i'); p.className = 'n210-splash';
+        p.style.cssText = `left:${X - z / 2}px;top:${Y - z / 2}px;width:${z}px;height:${z}px;background:radial-gradient(circle at 35% 30%,#fff,var(--nxb${1 + (i % 4)}) 60%);box-shadow:inset 0 -1px 2px rgba(0,0,0,.3)`; d.body.append(p);
+        try { p.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * s}px,${Math.sin(a) * s + 14}px) scale(.3)`, opacity: 0 }], { duration: 520 + Math.random() * 260, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => p.remove(); } catch { p.remove(); } }
+      const b = e.target.closest && e.target.closest('.btn,.k-btn,.sx-btn,.chip,.pill,.k-pill,button,a.b');
+      if (b && !b.disabled) { try { b.animate([{ scale: '1' }, { scale: '.9 .84' }, { scale: '1.08 .94' }, { scale: '.97 1.04' }, { scale: '1' }], { duration: 560, easing: 'ease-out' }); } catch {} }
+    }, { passive: true });
+  };
+  d.body ? go() : d.addEventListener('DOMContentLoaded', go);
+})();
