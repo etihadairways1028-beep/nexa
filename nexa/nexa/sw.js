@@ -9,7 +9,7 @@ const NOTES = ["Living liquid glass on the website, and a reborn Rooftop Run at 
 // The test site (www…/test/) has its own copy and its own saved files, so testing never touches the real app.
 const TEST = /\/test\/$/.test(new URL(self.registration.scope).pathname);
 const PREFIX = TEST ? 'nexa-test-v' : 'nexa-shell-v';
-const CACHE = PREFIX + '109';
+const CACHE = PREFIX + '110';
 const SHELL = ['./', 'styles.css', 'app.js', 'store.js', 'config.js', 'favicon-v4.png', 'icon-192-v4.png', 'icon-512-v4.png', 'icon-maskable-v4.png', 'apple-touch-icon-v4.png', 'sky.jpg', 'qr.js', 'badge-96.png', 'games.js', 'sports.js'];
 // Nexa moved: on any old address this worker clears the saved copy and sends every page to the new home.
 const HOME = 'nexa-ccs.pages.dev';
@@ -23,6 +23,8 @@ if (MOVED) {
   })()));
   self.addEventListener('fetch', e => { if (e.request.mode === 'navigate') { const u = new URL(e.request.url); e.stopImmediatePropagation(); e.respondWith(Response.redirect('https://' + HOME + u.pathname + u.search + u.hash, 302)); } });
 }
+const OWNER = /<title>Nexa Owner<\/title>/;
+let RESCUE = false;
 const FONTS = ['nexa-sans.woff2', 'nexa-serif.woff2', 'nexa-serif-italic.woff2', 'nexa-round.woff2'];
 const LIVE = /^\/(test\/)?(\.netlify|api|owner|support|hiring|crew|videoeditor|webdev|designer|studio|devhub|team|__seen)(\/|$)|^\/(test\/)?(manifest\.webmanifest|careers\.html|glass4\.js|terms\.html|privacy\.html)$/; // always straight from the server
 self.addEventListener('install', e => !MOVED && e.waitUntil((async () => {
@@ -30,10 +32,17 @@ self.addEventListener('install', e => !MOVED && e.waitUntil((async () => {
   await c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
   await Promise.all(FONTS.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
   // Moving from the old "update straight away" versions: switch once now; from here on, updates wait for a tap.
+  // Never save the owner page as the app's front page.
+  const front = await c.match('./');
+  if (front && OWNER.test(await front.clone().text())) { await caches.delete(CACHE); throw new Error('front page is the owner page'); }
   const olds = (await caches.keys()).filter(k => k.startsWith(PREFIX) && /v\d+$/.test(k) && k !== CACHE);
-  if (!olds.length || olds.every(k => +k.split('-v')[1] < 29)) self.skipWaiting();
+  // Rescue: if the saved copy is broken (the owner page got saved as Nexa), switch straight away.
+  let broken = false;
+  for (const k of olds) { try { const r = await (await caches.open(k)).match('./'); if (r && OWNER.test(await r.text())) broken = true; } catch {} }
+  if (broken) RESCUE = true;
+  if (broken || !olds.length || olds.every(k => +k.split('-v')[1] < 29)) self.skipWaiting();
 })()));
-self.addEventListener('activate', e => { if (MOVED) return; e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'nexa-seen' && (TEST ? k.startsWith('nexa-test') : !k.startsWith('nexa-test'))).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { if (MOVED) return; e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'nexa-seen' && (TEST ? k.startsWith('nexa-test') : !k.startsWith('nexa-test'))).map(k => caches.delete(k)))).then(() => self.clients.claim()).then(async () => { if (!RESCUE) return; for (const w of await self.clients.matchAll({ type: 'window' })) { try { const p = new URL(w.url).pathname; if (!/^\/(test\/)?owner/.test(p)) await w.navigate(w.url); } catch {} } })); });
 self.addEventListener('fetch', e => {
   if (MOVED) return;
   const u = new URL(e.request.url);
@@ -44,7 +53,7 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(CACHE);
     // the app itself comes from this version's saved copy, so it only changes when you tap Update
     const hit = nav ? await c.match('./') : await c.match(e.request, { ignoreSearch: true });
-    if (hit) return hit;
+    if (hit && !(nav && OWNER.test(await hit.clone().text()))) return hit;
     try { const r = await fetch(e.request); if (r.ok && !nav) c.put(e.request, r.clone()); return r; }
     catch { return (await c.match(e.request)) || (await c.match('./')) || Response.error(); }
   })());
