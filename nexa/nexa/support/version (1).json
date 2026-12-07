@@ -1,10 +1,10 @@
 {
- "version": "21.41",
+ "version": "21.43",
  "notes": [
-  "Living liquid glass on the website, and a reborn Rooftop Run at night.",
-  "Penalty World Cup, real 3D Penalty Duel, football on any Wi-Fi and blue ticks.",
-  "Design your own background, Cricket Blitz and better-looking games everywhere."
+  "Ragdoll Football: floppy players, flying slide tackles and big knockdowns.",
+  "Matches with friends now connect on any network with a backup link.",
+  "Brand-new Liquid Glass, a new website and deep new colours everywhere."
  ],
  "quiet": false,
- "display": "2.9.0"
+ "display": "2.11.0"
 }
